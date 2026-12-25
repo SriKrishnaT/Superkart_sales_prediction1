@@ -1,4 +1,4 @@
-name: superkart Project Pipeline
+name: SuperKart Project Pipeline
 
 on:
   push:
@@ -12,6 +12,7 @@ permissions:
 jobs:
 
   register-dataset:
+    name: Register Dataset
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,9 +20,9 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install Dependencies
-        run: <add_code_here>
+        run: pip install -r superkart_project/requirements.txt
       - name: Register Dataset
-        run: <add_code_here>
+        run: python superkart_project/model_building/data_register.py
       - name: Upload Registered Dataset
         uses: actions/upload-artifact@v4
         with:
@@ -29,7 +30,8 @@ jobs:
           path: superkart_project/data/superkart.csv
 
   data-prep:
-    needs: register-dataset
+    name: Data Preparation
+    needs: register-dataset  # waits for the dataset to be registered
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,9 +39,9 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install Dependencies
-        run: <add_code_here>
+        run: pip install -r superkart_project/requirements.txt
       - name: Run Data Preparation
-        run: <add_code_here>
+        run: python superkart_project/model_building/prep.py
       - name: Upload Train Test Splits
         uses: actions/upload-artifact@v4
         with:
@@ -50,8 +52,9 @@ jobs:
             ytrain.csv
             ytest.csv
 
-  model-traning:
-    needs: data-prep
+  model-training:
+    name: Model Training
+    needs: data-prep  # waits for the train/test splits
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -59,7 +62,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install Dependencies
-        run: <add_code_here>
+        run: pip install -r superkart_project/requirements.txt
       - name: Download Train Test Splits
         uses: actions/download-artifact@v4
         with:
@@ -67,13 +70,13 @@ jobs:
       - name: Start MLflow Server
         run: |
           nohup mlflow ui --host 0.0.0.0 --port 5000 &  # Run MLflow UI in the background
-          sleep 5  # Wait for a moment to let the server starts
+          sleep 5  # Wait for a moment to let the server start
       - name: Model Building
-        run: <add_code_here>
+        run: python superkart_project/model_building/train.py
       - name: Commit Trained Model
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add <add_code_here>   # path to the saved model file
+          git add superkart_project/deployment/superkart_sales_model_v1.joblib
           git commit -m "Add trained model [skip ci]" || echo "No changes to commit"
           git push
